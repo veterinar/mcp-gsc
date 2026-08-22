@@ -1,6 +1,6 @@
 [project]
 name = "mcp-search-console"
-version = "0.3.3"
+version = "0.4.0"
 description = "Google Search Console integration for Model Context Protocol (MCP)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,12 +27,12 @@ dependencies = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/AminForou/mcp-gsc"
-"Bug Tracker" = "https://github.com/AminForou/mcp-gsc/issues"
+"Homepage" = "https://github.com/Pet-dog/mcp-gsc"
+"Bug Tracker" = "https://github.com/Pet-dog/mcp-gsc/issues"
 
 [project.scripts]
-mcp-gsc = "gsc_server:main"
-mcp-search-console = "gsc_server:main"
+mcp-gsc = "gsc_mcp.server:main"
+mcp-search-console = "gsc_mcp.server:main"
 
 [build-system]
 requires = ["setuptools>=61.0", "wheel"]
@@ -40,3 +40,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 py-modules = ["gsc_server"]
+
+[tool.setuptools.packages.find]
+include = ["gsc_mcp*"]

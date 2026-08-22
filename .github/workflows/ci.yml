@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install locked dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff, focused rule set)
+        run: uvx ruff==0.16.2 check --select E4,E7,E9,F,I gsc_mcp gsc_server.py tests
+
+      - name: Byte-compile all sources
+        run: uv run python -m compileall gsc_server.py gsc_mcp
+
+      - name: Unit tests
+        env:
+          GSC_SKIP_OAUTH: "true"
+        run: uv run python -m unittest discover -s tests -v
+
+      - name: Read-only tool-list smoke test
+        env:
+          GSC_SKIP_OAUTH: "true"
+        run: |
+          uv run python - <<'EOF'
+          import asyncio
+          from gsc_mcp.server import mcp
+
+          async def main():
+              tools = await mcp.list_tools()
+              assert tools, "no tools registered"
+              for t in tools:
+                  ann = t.annotations
+                  assert ann is not None and ann.readOnlyHint is True, f"{t.name} not read-only"
+                  assert ann.destructiveHint is not True, f"{t.name} marked destructive"
+              print(f"OK: {len(tools)} read-only tools")
+
+          asyncio.run(main())
+          EOF
+
+      - name: Build package
+        run: uv build --no-sources
